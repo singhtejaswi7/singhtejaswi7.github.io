@@ -52,15 +52,24 @@
 
   // Hero drawing: tangled needs on the left, three clear outcomes on the right
   const svg = $('#lines');
-  let seed = 11;
-  const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
-  let out = '<defs><linearGradient id="g" gradientUnits="userSpaceOnUse" x1="0" x2="1000"><stop stop-color="#58a6ff"/><stop offset=".55" stop-color="#3fd6b8"/><stop offset="1" stop-color="#4dff9a"/></linearGradient></defs>';
-  for (let i = 0; i < 21; i++) {
-    const end = [100, 300, 500][i % 3] + (Math.floor(i / 3) - 3) * 7;
-    const y = [0, 1, 2, 3].map(() => 150 + rnd() * 300);
-    out += `<path pathLength="1" stroke="url(#g)" opacity="${(.45 + rnd() * .55).toFixed(2)}" d="M0 ${y[0] | 0}C90 ${y[1] | 0} 130 ${y[2] | 0} 230 ${y[3] | 0}S360 ${y[1] | 0} 470 ${(y[2] + end) / 2 | 0}S640 ${end} 760 ${end}L1000 ${end}"/>`;
-  }
-  svg.innerHTML = out;
+  const draw = () => {
+    const w = svg.clientWidth, h = svg.clientHeight;
+    let seed = 11;
+    const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+    let glow = '', lines = '', lights = '';
+    for (let i = 0; i < 33; i++) {
+      const end = h * (1 + 2 * (i % 3)) / 6 + (Math.floor(i / 3) - 5) * h * .011;
+      const y = [0, 1, 2, 3].map(() => h * (.08 + rnd() * .84));
+      const at = (x, v) => `${Math.round(x * w)} ${Math.round(v)}`;
+      const d = `d="M${at(0, y[0])}C${at(.1, y[1])} ${at(.14, y[2])} ${at(.25, y[3])}S${at(.38, y[1])} ${at(.5, (y[2] + end) / 2)}S${at(.66, end)} ${at(.8, end)}L${at(1, end)}"`;
+      if (i % 3 === 0 || i < 12) glow += `<path ${d} stroke-width="12" opacity=".09"/>`;
+      lines += `<path class="line" pathLength="1" ${d} stroke-width="${(1 + rnd() * 1.6).toFixed(1)}" opacity="${(.45 + rnd() * .55).toFixed(2)}"/>`;
+      if (i % 4 === 1) lights += `<path class="light" pathLength="1" ${d} style="animation-delay:-${(i * .37).toFixed(1)}s"/>`;
+    }
+    svg.innerHTML = `<defs><linearGradient id="g" gradientUnits="userSpaceOnUse" x1="0" x2="${w}"><stop stop-color="#2f6bff"/><stop offset=".45" stop-color="#22c8ff"/><stop offset=".8" stop-color="#3dff9e"/></linearGradient></defs><g stroke="url(#g)">${glow}${lines}</g>${lights}`;
+  };
+  let drawn = 0;
+  new ResizeObserver(() => { if (svg.clientWidth !== drawn) { drawn = svg.clientWidth; draw(); } }).observe(svg);
 
   // Contact form: opens a ready-written email. To receive messages directly, see README.
   const form = $('#form'), status = $('#status'), address = $('#address').textContent.trim();
